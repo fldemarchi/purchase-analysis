@@ -1,0 +1,303 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "https://purchase-analysis.local/schema/property.json",
+  "title": "Property",
+  "version": "1.2.0",
+  "description": "Esquema de una propiedad para el analizador de compra en Miami. Generado desde src/lib/schema.ts — no editar a mano.",
+  "type": "object",
+  "properties": {
+    "id": {
+      "type": "string"
+    },
+    "url": {
+      "anyOf": [
+        {
+          "type": "string",
+          "minLength": 1
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "direccion": {
+      "anyOf": [
+        {
+          "type": "string",
+          "minLength": 1
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "zip": {
+      "anyOf": [
+        {
+          "type": "string",
+          "minLength": 1
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "zona": {
+      "anyOf": [
+        {
+          "type": "string",
+          "minLength": 1
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "precio": {
+      "type": [
+        "number",
+        "null"
+      ]
+    },
+    "beds": {
+      "type": [
+        "number",
+        "null"
+      ]
+    },
+    "baths": {
+      "type": [
+        "number",
+        "null"
+      ]
+    },
+    "sqft": {
+      "type": [
+        "number",
+        "null"
+      ]
+    },
+    "año": {
+      "type": [
+        "number",
+        "null"
+      ]
+    },
+    "tipo": {
+      "anyOf": [
+        {
+          "type": "string",
+          "minLength": 1
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "piso": {
+      "type": [
+        "number",
+        "null"
+      ]
+    },
+    "hoa_mensual": {
+      "type": [
+        "number",
+        "null"
+      ]
+    },
+    "impuestos_anuales": {
+      "type": [
+        "number",
+        "null"
+      ]
+    },
+    "zestimate": {
+      "type": [
+        "number",
+        "null"
+      ]
+    },
+    "rent_zestimate": {
+      "type": [
+        "number",
+        "null"
+      ]
+    },
+    "dias_publicado": {
+      "type": [
+        "number",
+        "null"
+      ]
+    },
+    "pileta": {
+      "type": [
+        "boolean",
+        "null"
+      ]
+    },
+    "gym": {
+      "type": [
+        "boolean",
+        "null"
+      ]
+    },
+    "cochera": {
+      "type": [
+        "boolean",
+        "null"
+      ]
+    },
+    "min_dias_alquiler": {
+      "type": [
+        "number",
+        "null"
+      ]
+    },
+    "str_permitido": {
+      "anyOf": [
+        {
+          "type": "string",
+          "enum": [
+            "permitido",
+            "restringido",
+            "prohibido",
+            "desconocido"
+          ]
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "adr_estimado": {
+      "type": [
+        "number",
+        "null"
+      ]
+    },
+    "ocupacion_estimada": {
+      "type": [
+        "number",
+        "null"
+      ]
+    },
+    "renta_ltr_mercado": {
+      "type": [
+        "number",
+        "null"
+      ]
+    },
+    "seguro_estimado": {
+      "type": [
+        "number",
+        "null"
+      ]
+    },
+    "flood_zone": {
+      "anyOf": [
+        {
+          "type": "string",
+          "minLength": 1
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "assessment_pendiente": {
+      "type": [
+        "number",
+        "null"
+      ]
+    },
+    "reservas_hoa_estado": {
+      "anyOf": [
+        {
+          "type": "string",
+          "enum": [
+            "saludable",
+            "insuficiente",
+            "desconocido"
+          ]
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "notas": {
+      "anyOf": [
+        {
+          "type": "string",
+          "minLength": 1
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "fotos": {
+      "anyOf": [
+        {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "interesante": {
+      "type": [
+        "boolean",
+        "null"
+      ]
+    },
+    "createdAt": {
+      "type": "string"
+    },
+    "updatedAt": {
+      "type": "string"
+    }
+  },
+  "required": [
+    "id",
+    "url",
+    "direccion",
+    "zip",
+    "zona",
+    "precio",
+    "beds",
+    "baths",
+    "sqft",
+    "año",
+    "tipo",
+    "piso",
+    "hoa_mensual",
+    "impuestos_anuales",
+    "zestimate",
+    "rent_zestimate",
+    "dias_publicado",
+    "pileta",
+    "gym",
+    "cochera",
+    "min_dias_alquiler",
+    "str_permitido",
+    "adr_estimado",
+    "ocupacion_estimada",
+    "renta_ltr_mercado",
+    "seguro_estimado",
+    "flood_zone",
+    "assessment_pendiente",
+    "reservas_hoa_estado",
+    "notas",
+    "fotos",
+    "interesante",
+    "createdAt",
+    "updatedAt"
+  ],
+  "additionalProperties": false
+}
