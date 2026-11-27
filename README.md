@@ -174,6 +174,41 @@ Un nivel es **viable** si el DSCR alcanza el mínimo del lender y el cash flow n
 nivel** (★) es el viable con mayor VPN al horizonte más largo. Como el VPN es casi lineal en el
 monto prestado, el óptimo suele ser un extremo: el máximo préstamo viable o cash.
 
+### Plan de ahorro (pestaña "Plan de ahorro")
+
+Para planificar una compra 100% cash:
+
+- **Meta** = cash to close de una compra cash (precio + closing cash % + title + legales + LLC +
+  amoblado si es STR) + **colchón** de N meses de costos fijos (HOA + property tax + seguro + LLC).
+- La meta **se mueve**: el precio sube con la apreciación mientras ahorrás. El ahorro crece con el
+  aporte mensual + el rendimiento. El resultado es el primer mes en que el ahorro alcanza la meta.
+- También muestra el **ahorro mensual necesario** para comprar en 1, 2, 3 o 5 años, escenarios
+  conservador, base y optimista, y el **precio máximo** que se puede comprar cash hoy.
+- **Import del banco**: se sube un CSV de movimientos bancarios (detecta el formato de Mercury, o columnas
+  genéricas fecha/descripción/monto).
+  Las transferencias entre cuentas propias y el pago de la tarjeta se excluyen, para que nada se
+  cuente dos veces. Los brokers cuentan como ahorro, y cada contraparte se puede reclasificar.
+  Se calcula el ahorro neto mensual (promedio, mediana y peor mes) de los últimos 3, 6 o 12 meses.
+- Los movimientos del banco **no se guardan**: se procesan en memoria. Solo se guardan los
+  parámetros del plan en `localStorage`. Los CSV `*transactions*.csv` están en `.gitignore`.
+
+### ¿Comprar ya con préstamo o esperar y comprar cash? (Plan de ahorro)
+
+Simulación mes a mes del **patrimonio**, que se calcula como ahorro líquido + (valor del depto × (1 − costos de venta) −
+saldo del préstamo). Se comparan cuatro estrategias con los parámetros del plan de ahorro:
+
+1. **Préstamo apenas alcance**: compra cuando el ahorro cubre el cash to close financiado + max(reservas
+   del lender, colchón).
+2. **Préstamo + precancelar**: igual que la anterior, pero todo el ahorro mensual y el cash flow del depto van a
+   bajar el préstamo.
+3. **Esperar y comprar cash**: compra cuando el ahorro cubre el cash to close cash + el colchón.
+4. **No comprar**: referencia (el ahorro rinde a la tasa del plan).
+
+Mientras se espera, el precio sube con la suba de precios del plan y la renta, el ADR y el HOA con el crecimiento de renta.
+Al comprar se usa el mismo motor de escenarios (NOI, DSCR, cash to close). Se puede usar una propiedad del
+listado (STR o LTR) o un depto genérico (precio objetivo, HOA y renta LTR del plan). La mejor estrategia
+es la de mayor patrimonio al horizonte entre las que el lender aprobaría. No incluye impuestos sobre la renta.
+
 ### Egresos operativos
 
 - **Property tax** = precio × tasa (default 2.0%, sin homestead exemption, sin cap de

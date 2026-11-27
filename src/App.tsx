@@ -6,8 +6,9 @@ import PropertyDetail from './components/PropertyDetail'
 import Comparator from './components/Comparator'
 import Sensitivity from './components/Sensitivity'
 import AssumptionsPanel from './components/AssumptionsPanel'
+import SavingsPlan from './components/SavingsPlan'
 
-type View = 'import' | 'list' | 'detail' | 'compare' | 'sensitivity' | 'assumptions'
+type View = 'import' | 'list' | 'detail' | 'compare' | 'sensitivity' | 'assumptions' | 'savings'
 
 const TABS: { id: View; label: string }[] = [
   { id: 'list', label: 'Listado' },
@@ -15,6 +16,7 @@ const TABS: { id: View; label: string }[] = [
   { id: 'detail', label: 'Detalle' },
   { id: 'compare', label: 'Comparador' },
   { id: 'sensitivity', label: 'Sensibilidad' },
+  { id: 'savings', label: 'Plan de ahorro' },
   { id: 'assumptions', label: 'Supuestos' },
 ]
 
@@ -72,6 +74,7 @@ function AppShell() {
         )}
         {view === 'compare' && <Comparator initialIds={compareIds} onBack={() => setView('list')} />}
         {view === 'sensitivity' && <Sensitivity />}
+        {view === 'savings' && <SavingsPlan />}
         {view === 'assumptions' && <AssumptionsPanel />}
       </main>
     </div>

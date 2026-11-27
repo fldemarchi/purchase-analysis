@@ -1,5 +1,6 @@
 import { defaultGlobalAssumptions, mergeAssumptions, type GlobalAssumptions, type PropertyOverrides } from './assumptions'
 import type { Property, PropertyFieldMeta } from './schema'
+import type { SavingsPlanInputs } from './savings'
 
 const KEYS = {
   properties: 'miami-analyzer:properties:v1',
@@ -7,6 +8,7 @@ const KEYS = {
   overrides: 'miami-analyzer:overrides:v1',
   fieldMeta: 'miami-analyzer:fieldMeta:v1',
   anthropicKey: 'miami-analyzer:anthropicKey:v1',
+  savingsPlan: 'miami-analyzer:savingsPlan:v1',
 } as const
 
 function readJson<T>(key: string, fallback: T): T {
@@ -79,4 +81,13 @@ export function saveAnthropicKey(key: string): void {
   } catch {
     // ignore
   }
+}
+
+/** Parámetros del plan de ahorro (solo números: los movimientos del banco nunca se guardan). */
+export function loadSavingsPlan(): Partial<SavingsPlanInputs> | null {
+  return readJson<Partial<SavingsPlanInputs> | null>(KEYS.savingsPlan, null)
+}
+
+export function saveSavingsPlan(inputs: SavingsPlanInputs): void {
+  writeJson(KEYS.savingsPlan, inputs)
 }

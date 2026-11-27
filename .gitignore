@@ -17,6 +17,8 @@ dist-ssr
 propiedades.csv
 propiedades.json
 backup-analizador-miami-*.json
+# Exports de movimientos bancarios (Mercury y otros).
+*transactions*.csv
 
 # Editor directories and files
 .vscode/*
