@@ -8,6 +8,7 @@ import PropertyPhotos from './PropertyPhotos'
 import AssumptionsForm from './AssumptionsForm'
 import SeasonalityChart from './SeasonalityChart'
 import FinancedVsCash from './FinancedVsCash'
+import LoanLevels from './LoanLevels'
 import Waterfall, { type WaterfallStep } from './Waterfall'
 import type { PropertyDataField } from '../lib/schema'
 
@@ -308,6 +309,13 @@ export default function PropertyDetail({
 
       {/* Financiado vs cash */}
       <FinancedVsCash analysis={analysis} assumptions={effective} price={property.precio ?? 0} />
+
+      {/* Niveles de préstamo */}
+      <LoanLevels
+        property={property}
+        assumptions={effective}
+        defaultScenario={analysis.recommendedStrategy === 'STR' ? 'A' : 'B'}
+      />
 
       {/* Waterfalls */}
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">

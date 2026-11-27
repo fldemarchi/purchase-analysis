@@ -7,6 +7,7 @@ import {
   computeDscrTargets,
   computeFinancing,
   computeFullAnalysis,
+  computeLoanLevels,
   computeScenarioA,
   computeScenarioB,
   computeSirsReserve,
@@ -385,5 +386,80 @@ describe('compra 100% cash', () => {
     const rows = analysis.cash.projectionRowsB.filter((r) => r.year <= y)
     const expected = -analysis.cash.financingB.cashToClose + rows.reduce((s, r) => s + r.cashFlowThisYear, 0) + rows[rows.length - 1].netSaleProceedsIfSoldNow
     expect(analysis.financingVsCash.B[y].npvCash).toBeCloseTo(expected, 4)
+  })
+})
+
+describe('computeLoanLevels (niveles de préstamo)', () => {
+  it('arranca en el down payment mínimo del lender y termina en 100% cash', () => {
+    const a = defaultGlobalAssumptions()
+    const { rows } = computeLoanLevels(makeProperty(), a, 'B')
+    expect(rows[0].downPaymentPct).toBeCloseTo(a.financing.lenderMinDownPaymentPct, 9)
+    expect(rows[rows.length - 1].isCash).toBe(true)
+    expect(rows[rows.length - 1].loanAmt).toBe(0)
+    const higherMin = { ...a, financing: { ...a.financing, lenderMinDownPaymentPct: 0.4 } }
+    expect(computeLoanLevels(makeProperty(), higherMin, 'B').rows.every((r) => r.downPaymentPct >= 0.4)).toBe(true)
+  })
+
+  it('el nivel igual al down payment actual coincide con el análisis financiado, y el de cash con el análisis cash', () => {
+    const a = defaultGlobalAssumptions()
+    const property = makeProperty()
+    const analysis = computeFullAnalysis(property, a)
+    const { rows } = computeLoanLevels(property, a, 'B')
+    const current = rows.find((r) => !r.isCash && Math.abs(r.downPaymentPct - a.financing.downPaymentPct) < 1e-9)!
+    const cash = rows.find((r) => r.isCash)!
+    const y = a.projection.years[0]
+    expect(current.cashToClose).toBeCloseTo(analysis.financingB.cashToClose, 6)
+    expect(current.cashFlowAnnual).toBeCloseTo(analysis.resultB.cashFlowAnnual, 6)
+    expect(current.npvByYear[y]).toBeCloseTo(analysis.financingVsCash.B[y].npvFinanced, 4)
+    expect(cash.cashToClose).toBeCloseTo(analysis.cash.financingB.cashToClose, 6)
+    expect(cash.npvByYear[y]).toBeCloseTo(analysis.financingVsCash.B[y].npvCash, 4)
+  })
+
+  it('a más down payment, más cash para cerrar y menos cuota', () => {
+    const { rows } = computeLoanLevels(makeProperty(), defaultGlobalAssumptions(), 'A')
+    const financed = rows.filter((r) => !r.isCash)
+    for (let i = 1; i < financed.length; i++) {
+      expect(financed[i].cashToClose).toBeGreaterThan(financed[i - 1].cashToClose)
+      expect(financed[i].monthlyPI).toBeLessThan(financed[i - 1].monthlyPI)
+    }
+  })
+
+  it('el mejor nivel es viable y tiene el mayor VPN entre los viables', () => {
+    const a = defaultGlobalAssumptions()
+    const { rows, bestIndex, decisionYear } = computeLoanLevels(makeProperty(), a, 'B')
+    if (bestIndex === null) {
+      expect(rows.every((r) => !r.feasible)).toBe(true)
+      return
+    }
+    expect(rows[bestIndex].feasible).toBe(true)
+    for (const r of rows.filter((r) => r.feasible)) {
+      expect(rows[bestIndex].npvByYear[decisionYear]).toBeGreaterThanOrEqual(r.npvByYear[decisionYear])
+    }
+  })
+
+  it('deuda cara elige cash; deuda barata con apreciación elige el máximo préstamo viable', () => {
+    const a = defaultGlobalAssumptions()
+    const property = makeProperty()
+    const expensive = { ...a, financing: { ...a.financing, interestRatePct: 0.12 } }
+    const cheap = { ...a, financing: { ...a.financing, interestRatePct: 0.01 }, projection: { ...a.projection, appreciationPctAnnual: 0.06 } }
+    const e = computeLoanLevels(property, expensive, 'B')
+    expect(e.bestIndex).not.toBeNull()
+    expect(e.rows[e.bestIndex!].isCash).toBe(true)
+    const c = computeLoanLevels(property, cheap, 'B')
+    expect(c.bestIndex).not.toBeNull()
+    const firstFeasible = c.rows.findIndex((r) => r.feasible)
+    expect(c.bestIndex).toBe(firstFeasible)
+    expect(c.rows[c.bestIndex!].isCash).toBe(false)
+  })
+
+  it('marca como no viable un nivel con DSCR bajo el mínimo', () => {
+    const a = defaultGlobalAssumptions()
+    const strict = { ...a, financing: { ...a.financing, dscrMinThreshold: 50 } }
+    const { rows, bestIndex } = computeLoanLevels(makeProperty(), strict, 'B')
+    for (const r of rows.filter((r) => !r.isCash)) {
+      expect(r.feasible).toBe(false)
+      expect(r.issues.some((m) => m.startsWith('DSCR'))).toBe(true)
+    }
+    if (bestIndex !== null) expect(rows[bestIndex].isCash).toBe(true)
   })
 })

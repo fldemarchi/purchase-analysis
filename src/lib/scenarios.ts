@@ -937,3 +937,126 @@ export function computeFullAnalysis(property: Property, a: GlobalAssumptions): F
     financingVsCash,
   }
 }
+
+// ---------------------------------------------------------------------------
+// Niveles de préstamo: misma propiedad con distintos down payments (hasta 100% cash)
+// ---------------------------------------------------------------------------
+
+/** Down payments que se prueban por default (se filtran por el mínimo del lender; 1 = 100% cash). */
+export const DEFAULT_DOWN_PAYMENT_LEVELS = [0.25, 0.3, 0.35, 0.4, 0.5, 0.6, 0.75, 1]
+
+export interface LoanLevelRow {
+  /** Fracción del precio que se paga con capital propio (1 = cash, sin préstamo). */
+  downPaymentPct: number
+  isCash: boolean
+  loanAmt: number
+  monthlyPI: number
+  cashToClose: number
+  /** Costos extra del cierre (todo menos el down payment / precio). */
+  extraCosts: number
+  cashFlowMonthly: number
+  cashFlowAnnual: number
+  cashOnCash: number
+  /** DSCR de calificación (renta bruta / PITIA). Infinito si es cash. */
+  dscr: number
+  /** Por año de salida (a.projection.years): VPN al costo de oportunidad e IRR, con o sin FIRPTA según supuestos. */
+  npvByYear: Record<number, number>
+  irrByYear: Record<number, number | null>
+  /** true si cumple el DSCR mínimo del lender y no deja cash flow negativo. */
+  feasible: boolean
+  /** Motivos por los que no es viable (vacío si es viable). */
+  issues: string[]
+}
+
+export interface LoanLevelsResult {
+  scenario: 'A' | 'B'
+  rows: LoanLevelRow[]
+  /** Año de salida que se usa para elegir el mejor nivel (el más largo de la proyección). */
+  decisionYear: number
+  /** Índice en `rows` del nivel viable con mayor VPN en `decisionYear` (null si ninguno es viable). */
+  bestIndex: number | null
+}
+
+/**
+ * Prueba la misma propiedad con distintos down payments y devuelve, para cada nivel, cuánto
+ * cash hay que poner para cerrar (con los costos del lender cuando hay préstamo), el cash flow
+ * resultante, el DSCR que mira el lender y el VPN al costo de oportunidad. El "mejor" nivel es
+ * el viable (DSCR >= mínimo y cash flow >= 0) con mayor VPN al horizonte más largo.
+ *
+ * Nota: con tasa, apreciación y costo de oportunidad fijos, el VPN es casi lineal en el monto
+ * del préstamo, así que el óptimo suele caer en un extremo (máximo préstamo viable o cash). Lo
+ * útil de la tabla es ver cuánto VPN se gana o pierde por cada escalón y qué restricción frena.
+ */
+export function computeLoanLevels(
+  property: Property,
+  a: GlobalAssumptions,
+  scenario: 'A' | 'B',
+  levels: number[] = DEFAULT_DOWN_PAYMENT_LEVELS,
+): LoanLevelsResult {
+  const price = property.precio ?? 0
+  const furnishing = scenario === 'A' ? a.strA.furnitureInitialCost : 0
+  const minDown = a.financing.lenderMinDownPaymentPct
+  const candidates = new Set<number>(levels.filter((l) => l >= minDown - 1e-9 && l <= 1))
+  candidates.add(1)
+  if (a.financing.downPaymentPct >= minDown && a.financing.downPaymentPct < 1) candidates.add(a.financing.downPaymentPct)
+  const sorted = [...candidates].sort((x, y) => x - y)
+
+  const maxYears = Math.max(...a.projection.years, 10)
+  const decisionYear = Math.max(...a.projection.years)
+  const opp = a.financing.opportunityCostPct
+  const useFirpta = a.projection.applyFirptaInProjections
+
+  const rows: LoanLevelRow[] = sorted.map((dp) => {
+    const isCash = dp >= 1
+    const hyp: GlobalAssumptions = { ...a, financing: { ...a.financing, downPaymentPct: dp } }
+    const financing = isCash ? computeCashFinancing(property, hyp, furnishing) : computeFinancing(property, hyp, furnishing)
+    const result = scenario === 'A' ? computeScenarioA(property, hyp, financing) : computeScenarioB(property, hyp, financing)
+    const grossRent = scenario === 'A' ? (result as ScenarioAResult).rentRevenue : (result as ScenarioBResult).grossAnnualRent
+    const pitia = financing.annualDebtServiceAmt + result.hoaAnnual + result.propertyTaxAnnual + result.insuranceAnnual
+    const dscr = isCash ? Number.POSITIVE_INFINITY : fin.lenderDscr(grossRent, pitia)
+    const projection = projectYears(
+      price,
+      financing.loanAmt,
+      a.financing.interestRatePct,
+      a.financing.loanTermYears,
+      result.noi,
+      financing.annualDebtServiceAmt,
+      hyp,
+      maxYears,
+    )
+    const npvByYear: Record<number, number> = {}
+    const irrByYear: Record<number, number | null> = {}
+    for (const y of a.projection.years) {
+      const s = computeSaleIrr(financing.cashToClose, projection, y, opp)
+      npvByYear[y] = useFirpta ? s.npvWithFirpta : s.npvWithoutFirpta
+      irrByYear[y] = useFirpta ? s.irrWithFirpta : s.irrWithoutFirpta
+    }
+    const issues: string[] = []
+    if (!isCash && dscr < a.financing.dscrMinThreshold) issues.push(`DSCR ${dscr.toFixed(2)} < ${a.financing.dscrMinThreshold.toFixed(2)}`)
+    if (result.cashFlowAnnual < 0) issues.push('cash flow negativo')
+    return {
+      downPaymentPct: Math.min(dp, 1),
+      isCash,
+      loanAmt: financing.loanAmt,
+      monthlyPI: financing.monthlyPI,
+      cashToClose: financing.cashToClose,
+      extraCosts: financing.cashToCloseBreakdown.extraCosts,
+      cashFlowMonthly: result.cashFlowMonthlyAvg,
+      cashFlowAnnual: result.cashFlowAnnual,
+      cashOnCash: fin.cashOnCash(result.cashFlowAnnual, financing.cashToClose),
+      dscr,
+      npvByYear,
+      irrByYear,
+      feasible: issues.length === 0,
+      issues,
+    }
+  })
+
+  let bestIndex: number | null = null
+  rows.forEach((r, i) => {
+    if (!r.feasible) return
+    if (bestIndex === null || r.npvByYear[decisionYear] > rows[bestIndex].npvByYear[decisionYear]) bestIndex = i
+  })
+
+  return { scenario, rows, decisionYear, bestIndex }
+}

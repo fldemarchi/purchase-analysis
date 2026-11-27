@@ -162,6 +162,18 @@ lado a lado con la compra financiada:
 - Los tres supuestos son editables (global o por propiedad). El comparador también suma filas
   de la opción cash.
 
+### ¿Cuánto préstamo pedir? (Detalle → tabla de niveles de préstamo)
+
+La misma propiedad se calcula con varios down payments: desde el **mínimo que acepta el lender**
+(supuesto editable, default 25%) pasando por 30/35/40/50/60/75% y el down payment actual, hasta
+**100% cash**. Hay un selector STR/LTR. Para cada nivel se muestra el préstamo, la cuota P&I, el cash para
+cerrar (con closing costs y costos del lender), los costos extra, el cash flow mensual, el cash-on-cash, el DSCR
+del lender, el VPN al costo de oportunidad para cada año de salida y el IRR.
+
+Un nivel es **viable** si el DSCR alcanza el mínimo del lender y el cash flow no es negativo. El **mejor
+nivel** (★) es el viable con mayor VPN al horizonte más largo. Como el VPN es casi lineal en el
+monto prestado, el óptimo suele ser un extremo: el máximo préstamo viable o cash.
+
 ### Egresos operativos
 
 - **Property tax** = precio × tasa (default 2.0%, sin homestead exemption, sin cap de
@@ -264,6 +276,7 @@ contra el global — lo que no toques sigue el default global si cambia después
 | | DSCR mínimo (alerta) | 1.20 |
 | | Closing costs si se compra cash | 1% |
 | | Costo de oportunidad del capital | 5% |
+| | Down payment mínimo del lender | 25% |
 | Impuestos/seguros | Property tax | 2.0% (sin homestead) |
 | | Seguro HO-6 / wind (% precio) | 0.4% / 0.6% |
 | | Seguro flood (flat) | $1,200/año |

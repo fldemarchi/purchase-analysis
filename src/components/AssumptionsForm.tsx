@@ -92,6 +92,7 @@ export default function AssumptionsForm({
         <NumberField label="DSCR mínimo (alerta)" value={value.financing.dscrMinThreshold} onChange={(v) => patch({ financing: { ...value.financing, dscrMinThreshold: v } })} step={0.05} />
         <PercentField label="Closing costs (compra cash)" value={value.financing.cashClosingCostsPct} onChange={(v) => patch({ financing: { ...value.financing, cashClosingCostsPct: v } })} />
         <PercentField label="Costo de oportunidad del capital" value={value.financing.opportunityCostPct} onChange={(v) => patch({ financing: { ...value.financing, opportunityCostPct: v } })} />
+        <PercentField label="Down payment mínimo del lender" value={value.financing.lenderMinDownPaymentPct} onChange={(v) => patch({ financing: { ...value.financing, lenderMinDownPaymentPct: v } })} />
       </Section>
 
       <Section title="Impuestos y seguros">

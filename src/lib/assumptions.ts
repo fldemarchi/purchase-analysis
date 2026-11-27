@@ -29,6 +29,8 @@ export interface GlobalAssumptions {
     cashClosingCostsPct: number
     /** Tasa anual a la que rendiría el capital que NO se inmoviliza si se financia (para comparar financiado vs cash en valor presente). */
     opportunityCostPct: number
+    /** Down payment mínimo que aceptan los lenders (foreign national / DSCR loan vía LLC). Piso de la tabla "niveles de préstamo". */
+    lenderMinDownPaymentPct: number
   }
   taxesInsurance: {
     propertyTaxRatePct: number
@@ -102,6 +104,7 @@ export function defaultGlobalAssumptions(): GlobalAssumptions {
       dscrMinThreshold: 1.2,
       cashClosingCostsPct: 0.01, // SUPUESTO – verificar (cash: settlement, recording, aprobación del HOA; sin costos del lender)
       opportunityCostPct: 0.05, // SUPUESTO – verificar (alternativa de inversión del capital liberado)
+      lenderMinDownPaymentPct: 0.25, // SUPUESTO – verificar (foreign nationals vía LLC suelen pedir 25–40%)
     },
     taxesInsurance: {
       propertyTaxRatePct: 0.02, // SUPUESTO – verificar (sin homestead, sin Save Our Homes cap)
