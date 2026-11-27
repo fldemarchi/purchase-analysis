@@ -56,6 +56,17 @@ export default function Comparator({ initialIds, onBack }: { initialIds: string[
     { label: 'Break-even renta B', get: (a) => formatUsd(a.analysis.resultB.breakEvenRentMonthly) },
     { label: 'Cash to close A', get: (a) => formatUsd(a.analysis.financingA.cashToClose) },
     { label: 'Cash to close B', get: (a) => formatUsd(a.analysis.financingB.cashToClose) },
+    { label: 'Compra cash: cash to close A / B', get: (a) => `${formatUsd(a.analysis.cash.financingA.cashToClose)} / ${formatUsd(a.analysis.cash.financingB.cashToClose)}` },
+    { label: 'Compra cash: cash flow mensual A / B', get: (a) => `${formatUsd(a.analysis.cash.resultA.cashFlowMonthlyAvg)} / ${formatUsd(a.analysis.cash.resultB.cashFlowMonthlyAvg)}` },
+    { label: 'Compra cash: cash-on-cash A / B', get: (a) => `${formatPct(a.analysis.cash.cashOnCashA)} / ${formatPct(a.analysis.cash.cashOnCashB)}` },
+    {
+      label: 'Conviene (VPN) A / B',
+      get: (a) => {
+        const y = a.effective.projection.years[a.effective.projection.years.length - 1]
+        const w = (x: 'financiado' | 'cash' | 'empate') => (x === 'empate' ? 'empate' : x === 'cash' ? 'cash' : 'financiar')
+        return y == null ? '—' : `${w(a.analysis.financingVsCash.A[y].winner)} / ${w(a.analysis.financingVsCash.B[y].winner)} (año ${y})`
+      },
+    },
     { label: 'Punto de indiferencia (noches)', get: (a) => (a.analysis.comparison.indifferenceNights === null ? '—' : formatNumber(a.analysis.comparison.indifferenceNights)) },
   ]
 

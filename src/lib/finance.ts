@@ -171,22 +171,54 @@ export interface CashToCloseInputs {
   pendingAssessment: number
 }
 
-/** Cash total necesario para cerrar: down + closing costs + reservas del lender + amoblado + assessment pendiente. */
-export function totalCashToClose(inputs: CashToCloseInputs): number {
-  const down = inputs.price * inputs.downPaymentPct
-  const closing = inputs.price * inputs.closingCostsPct
-  const reserves = inputs.monthlyPiti * inputs.lenderReservesMonths
-  return (
-    down +
-    closing +
+export interface CashToCloseBreakdown {
+  downPayment: number
+  closingCosts: number
+  title: number
+  appraisal: number
+  legal: number
+  llcSetup: number
+  lenderReserves: number
+  furnishing: number
+  pendingAssessment: number
+  /** Suma de todo lo anterior: el desembolso total para cerrar. */
+  total: number
+  /** Todo lo que se paga además del capital puesto en la propiedad (down payment): total - downPayment. */
+  extraCosts: number
+}
+
+/** Desglose del cash necesario para cerrar: down + closing costs + reservas del lender + amoblado + assessment pendiente. */
+export function cashToCloseBreakdown(inputs: CashToCloseInputs): CashToCloseBreakdown {
+  const downPayment = inputs.price * inputs.downPaymentPct
+  const closingCosts = inputs.price * inputs.closingCostsPct
+  const lenderReserves = inputs.monthlyPiti * inputs.lenderReservesMonths
+  const extraCosts =
+    closingCosts +
     inputs.titleEstimate +
     inputs.appraisalEstimate +
     inputs.legalEstimate +
     inputs.llcSetupCost +
-    reserves +
+    lenderReserves +
     inputs.furnishingCost +
     inputs.pendingAssessment
-  )
+  return {
+    downPayment,
+    closingCosts,
+    title: inputs.titleEstimate,
+    appraisal: inputs.appraisalEstimate,
+    legal: inputs.legalEstimate,
+    llcSetup: inputs.llcSetupCost,
+    lenderReserves,
+    furnishing: inputs.furnishingCost,
+    pendingAssessment: inputs.pendingAssessment,
+    total: downPayment + extraCosts,
+    extraCosts,
+  }
+}
+
+/** Cash total necesario para cerrar (ver `cashToCloseBreakdown`). */
+export function totalCashToClose(inputs: CashToCloseInputs): number {
+  return cashToCloseBreakdown(inputs).total
 }
 
 /** PITI mensual = Principal+Interés + Impuestos/12 + Seguros/12 + HOA. */

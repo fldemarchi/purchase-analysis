@@ -314,3 +314,76 @@ describe('DSCR de calificación (lender): renta bruta / PITIA', () => {
     expect(analysis.dscrB).toBeGreaterThan(economicDscrB)
   })
 })
+
+describe('compra 100% cash', () => {
+  it('no tiene préstamo ni servicio de deuda: el cash flow es el NOI completo', () => {
+    const a = defaultGlobalAssumptions()
+    const { cash, resultA, resultB } = computeFullAnalysis(makeProperty(), a)
+    expect(cash.financingB.loanAmt).toBe(0)
+    expect(cash.financingB.annualDebtServiceAmt).toBe(0)
+    expect(cash.resultB.cashFlowAnnual).toBeCloseTo(cash.resultB.noi, 6)
+    expect(cash.resultA.cashFlowAnnual).toBeCloseTo(cash.resultA.noi, 6)
+    // La operación es idéntica: el NOI no depende de cómo se financió.
+    expect(cash.resultB.noi).toBeCloseTo(resultB.noi, 6)
+    expect(cash.resultA.noi).toBeCloseTo(resultA.noi, 6)
+  })
+
+  it('cash to close = precio + closing cash% + title + legales + LLC (+ amoblado en A + assessment)', () => {
+    const a = defaultGlobalAssumptions()
+    const property = makeProperty({ assessment_pendiente: 4000 })
+    const { cash } = computeFullAnalysis(property, a)
+    const expectedB =
+      300_000 * (1 + a.financing.cashClosingCostsPct) +
+      a.financing.titleEstimate +
+      a.financing.legalEstimate +
+      a.financing.llcSetupCost +
+      4000
+    expect(cash.financingB.cashToClose).toBeCloseTo(expectedB, 6)
+    expect(cash.financingA.cashToClose).toBeCloseTo(expectedB + a.strA.furnitureInitialCost, 6)
+    // Sin costos de lender: ni appraisal ni reservas exigidas.
+    expect(cash.financingB.cashToCloseBreakdown.appraisal).toBe(0)
+    expect(cash.financingB.cashToCloseBreakdown.lenderReserves).toBe(0)
+    expect(cash.financingB.cashToCloseBreakdown.extraCosts).toBeCloseTo(expectedB - 300_000, 6)
+  })
+
+  it('el desglose del cash to close suma exactamente el total (financiado y cash)', () => {
+    const a = defaultGlobalAssumptions()
+    const { financingA, cash } = computeFullAnalysis(makeProperty(), a)
+    for (const f of [financingA, cash.financingA]) {
+      const b = f.cashToCloseBreakdown
+      const sum =
+        b.downPayment + b.closingCosts + b.title + b.appraisal + b.legal + b.llcSetup + b.lenderReserves + b.furnishing + b.pendingAssessment
+      expect(sum).toBeCloseTo(b.total, 6)
+      expect(b.total).toBeCloseTo(f.cashToClose, 6)
+    }
+  })
+
+  it('la proyección cash no tiene saldo de deuda: equity = valor de la propiedad', () => {
+    const a = defaultGlobalAssumptions()
+    const { cash } = computeFullAnalysis(makeProperty(), a)
+    for (const row of cash.projectionRowsB) {
+      expect(row.loanBalance).toBe(0)
+      expect(row.equity).toBeCloseTo(row.propertyValue, 6)
+    }
+  })
+
+  it('con apalancamiento negativo (tasa > cap rate) conviene cash; con tasa baja conviene financiar', () => {
+    const a = defaultGlobalAssumptions()
+    const property = makeProperty()
+    const expensiveDebt = { ...a, financing: { ...a.financing, interestRatePct: 0.12 } }
+    const cheapDebt = { ...a, financing: { ...a.financing, interestRatePct: 0.0 }, projection: { ...a.projection, appreciationPctAnnual: 0.06 } }
+    const y = a.projection.years[0]
+    expect(computeFullAnalysis(property, expensiveDebt).financingVsCash.B[y].winner).toBe('cash')
+    expect(computeFullAnalysis(property, cheapDebt).financingVsCash.B[y].winner).toBe('financiado')
+  })
+
+  it('con costo de oportunidad 0%, el NPV es la suma simple de los flujos', () => {
+    const a = defaultGlobalAssumptions()
+    const noOpp = { ...a, financing: { ...a.financing, opportunityCostPct: 0 } }
+    const analysis = computeFullAnalysis(makeProperty(), noOpp)
+    const y = a.projection.years[0]
+    const rows = analysis.cash.projectionRowsB.filter((r) => r.year <= y)
+    const expected = -analysis.cash.financingB.cashToClose + rows.reduce((s, r) => s + r.cashFlowThisYear, 0) + rows[rows.length - 1].netSaleProceedsIfSoldNow
+    expect(analysis.financingVsCash.B[y].npvCash).toBeCloseTo(expected, 4)
+  })
+})

@@ -7,6 +7,7 @@ import PropertyFieldForm from './PropertyFieldForm'
 import PropertyPhotos from './PropertyPhotos'
 import AssumptionsForm from './AssumptionsForm'
 import SeasonalityChart from './SeasonalityChart'
+import FinancedVsCash from './FinancedVsCash'
 import Waterfall, { type WaterfallStep } from './Waterfall'
 import type { PropertyDataField } from '../lib/schema'
 
@@ -304,6 +305,9 @@ export default function PropertyDetail({
           cashToClose={financingB.cashToClose}
         />
       </div>
+
+      {/* Financiado vs cash */}
+      <FinancedVsCash analysis={analysis} assumptions={effective} price={property.precio ?? 0} />
 
       {/* Waterfalls */}
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">

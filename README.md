@@ -140,6 +140,28 @@ FIRPTA, depreciación, y la lógica de viabilidad/veredicto de escenarios.
   obtendría restando todo. Alerta visual si < umbral configurable (default 1.20, el mínimo
   habitual de estos préstamos).
 
+### Compra 100% cash (Detalle → "Comprar con préstamo vs. comprar cash")
+
+Para cada propiedad se calcula también la compra sin préstamo, para STR y LTR, y se compara
+lado a lado con la compra financiada:
+
+- **Cash to close (cash)** = precio + closing costs cash (% propio, default 1%) + title +
+  legales + armado LLC + amoblado (STR) + assessment pendiente. **No incluye** appraisal,
+  reservas exigidas por el lender ni los cargos del préstamo que van dentro del closing %
+  financiado (puntos, doc stamps/intangible tax del préstamo, póliza del lender).
+- Impuestos, seguro, HOA y mantenimiento de la LLC son iguales: el **NOI no cambia**; sin
+  deuda, **cash flow = NOI**. El DSCR no aplica (no hay lender).
+- El detalle muestra el desglose línea por línea del cash to close de las cuatro opciones y
+  los **costos extra** (todo lo que se paga además del precio/down) en $ y como % del precio.
+- **¿Conviene financiar?** Se compara el **valor presente neto** (VPN) de ambas formas al
+  *costo de oportunidad del capital* (default 5%): inversión inicial, cash flows anuales y
+  neto de venta al año 5/10. Financiar libera capital que se supone invertido a esa tasa.
+  La conclusión es la misma para STR y LTR (los flujos del préstamo no dependen del tipo
+  de alquiler). Se avisa además si hay **apalancamiento negativo** (cap rate < tasa del
+  préstamo).
+- Los tres supuestos son editables (global o por propiedad). El comparador también suma filas
+  de la opción cash.
+
 ### Egresos operativos
 
 - **Property tax** = precio × tasa (default 2.0%, sin homestead exemption, sin cap de
@@ -240,6 +262,8 @@ contra el global — lo que no toques sigue el default global si cambia después
 | | Armado LLC / mantenimiento anual | $500 / $550 |
 | | Reservas exigidas | 6 meses PITI |
 | | DSCR mínimo (alerta) | 1.20 |
+| | Closing costs si se compra cash | 1% |
+| | Costo de oportunidad del capital | 5% |
 | Impuestos/seguros | Property tax | 2.0% (sin homestead) |
 | | Seguro HO-6 / wind (% precio) | 0.4% / 0.6% |
 | | Seguro flood (flat) | $1,200/año |

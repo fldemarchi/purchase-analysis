@@ -90,6 +90,8 @@ export default function AssumptionsForm({
         <NumberField label="Mantenimiento LLC (anual)" value={value.financing.llcAnnualMaintenance} onChange={(v) => patch({ financing: { ...value.financing, llcAnnualMaintenance: v } })} suffix="$" />
         <NumberField label="Reservas exigidas" value={value.financing.lenderReservesMonths} onChange={(v) => patch({ financing: { ...value.financing, lenderReservesMonths: v } })} suffix="meses PITI" />
         <NumberField label="DSCR mínimo (alerta)" value={value.financing.dscrMinThreshold} onChange={(v) => patch({ financing: { ...value.financing, dscrMinThreshold: v } })} step={0.05} />
+        <PercentField label="Closing costs (compra cash)" value={value.financing.cashClosingCostsPct} onChange={(v) => patch({ financing: { ...value.financing, cashClosingCostsPct: v } })} />
+        <PercentField label="Costo de oportunidad del capital" value={value.financing.opportunityCostPct} onChange={(v) => patch({ financing: { ...value.financing, opportunityCostPct: v } })} />
       </Section>
 
       <Section title="Impuestos y seguros">

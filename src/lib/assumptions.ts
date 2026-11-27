@@ -25,6 +25,10 @@ export interface GlobalAssumptions {
     llcAnnualMaintenance: number
     lenderReservesMonths: number
     dscrMinThreshold: number
+    /** Closing costs (% del precio) de una compra 100% cash: sin los costos del lender (puntos, doc stamps/intangible del préstamo, póliza del lender). */
+    cashClosingCostsPct: number
+    /** Tasa anual a la que rendiría el capital que NO se inmoviliza si se financia (para comparar financiado vs cash en valor presente). */
+    opportunityCostPct: number
   }
   taxesInsurance: {
     propertyTaxRatePct: number
@@ -96,6 +100,8 @@ export function defaultGlobalAssumptions(): GlobalAssumptions {
       llcAnnualMaintenance: 550, // SUPUESTO – verificar (registered agent + annual report + contable)
       lenderReservesMonths: 6, // SUPUESTO – verificar
       dscrMinThreshold: 1.2,
+      cashClosingCostsPct: 0.01, // SUPUESTO – verificar (cash: settlement, recording, aprobación del HOA; sin costos del lender)
+      opportunityCostPct: 0.05, // SUPUESTO – verificar (alternativa de inversión del capital liberado)
     },
     taxesInsurance: {
       propertyTaxRatePct: 0.02, // SUPUESTO – verificar (sin homestead, sin Save Our Homes cap)

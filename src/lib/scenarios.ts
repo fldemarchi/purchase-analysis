@@ -70,6 +70,8 @@ export interface FinancingResult {
   insurance: InsuranceBreakdown
   monthlyPitiAmt: number
   cashToClose: number
+  /** Desglose de lo que se paga para cerrar (down, closing, title, legales, LLC, reservas, amoblado...). */
+  cashToCloseBreakdown: fin.CashToCloseBreakdown
 }
 
 export function computeFinancing(
@@ -85,7 +87,7 @@ export function computeFinancing(
   const monthlyHoa = property.hoa_mensual ?? 0
   const monthlyPitiAmt = fin.monthlyPiti(monthlyPI, annualPropertyTax, insurance.total, monthlyHoa)
   const annualDebtServiceAmt = fin.annualDebtService(monthlyPI)
-  const cashToClose = fin.totalCashToClose({
+  const breakdown = fin.cashToCloseBreakdown({
     price,
     downPaymentPct: a.financing.downPaymentPct,
     closingCostsPct: a.financing.closingCostsPct,
@@ -98,7 +100,57 @@ export function computeFinancing(
     furnishingCost,
     pendingAssessment: property.assessment_pendiente ?? 0,
   })
-  return { loanAmt, monthlyPI, annualDebtServiceAmt, annualPropertyTax, insurance, monthlyPitiAmt, cashToClose }
+  return {
+    loanAmt,
+    monthlyPI,
+    annualDebtServiceAmt,
+    annualPropertyTax,
+    insurance,
+    monthlyPitiAmt,
+    cashToClose: breakdown.total,
+    cashToCloseBreakdown: breakdown,
+  }
+}
+
+/**
+ * Compra 100% cash: sin préstamo ni servicio de deuda. Se quitan los costos que solo existen
+ * por tener un lender (appraisal, reservas exigidas, puntos y cargos del préstamo dentro del
+ * closing %), y se usa `cashClosingCostsPct` en lugar de `closingCostsPct`. Impuestos, seguro,
+ * HOA, LLC, legales y title se mantienen: son costos de ser dueño / de cerrar, no del préstamo.
+ */
+export function computeCashFinancing(
+  property: Property,
+  a: GlobalAssumptions,
+  furnishingCost: number,
+): FinancingResult {
+  const price = property.precio ?? 0
+  const annualPropertyTax = price * a.taxesInsurance.propertyTaxRatePct
+  const insurance = computeInsuranceBreakdown(property, a)
+  const monthlyHoa = property.hoa_mensual ?? 0
+  const monthlyPitiAmt = fin.monthlyPiti(0, annualPropertyTax, insurance.total, monthlyHoa)
+  const breakdown = fin.cashToCloseBreakdown({
+    price,
+    downPaymentPct: 1,
+    closingCostsPct: a.financing.cashClosingCostsPct,
+    titleEstimate: a.financing.titleEstimate,
+    appraisalEstimate: 0,
+    legalEstimate: a.financing.legalEstimate,
+    llcSetupCost: a.financing.llcSetupCost,
+    lenderReservesMonths: 0,
+    monthlyPiti: monthlyPitiAmt,
+    furnishingCost,
+    pendingAssessment: property.assessment_pendiente ?? 0,
+  })
+  return {
+    loanAmt: 0,
+    monthlyPI: 0,
+    annualDebtServiceAmt: 0,
+    annualPropertyTax,
+    insurance,
+    monthlyPitiAmt,
+    cashToClose: breakdown.total,
+    cashToCloseBreakdown: breakdown,
+  }
 }
 
 // ---------------------------------------------------------------------------
@@ -567,12 +619,16 @@ export interface SaleIrrResult {
   irrWithoutFirpta: number | null
   equityMultipleWithFirpta: number
   equityMultipleWithoutFirpta: number
+  /** Valor presente neto de los flujos (incluida la inversión inicial) descontado a `discountRate`. */
+  npvWithFirpta: number
+  npvWithoutFirpta: number
 }
 
 export function computeSaleIrr(
   initialCashInvested: number,
   rows: ProjectionYearRow[],
   exitYear: number,
+  discountRate = 0,
 ): SaleIrrResult {
   const relevantRows = rows.filter((r) => r.year <= exitYear)
   const buildCashflows = (withFirpta: boolean) => {
@@ -599,6 +655,8 @@ export function computeSaleIrr(
     irrWithoutFirpta,
     equityMultipleWithFirpta: initialCashInvested > 0 ? totalReturnedWith / initialCashInvested : 0,
     equityMultipleWithoutFirpta: initialCashInvested > 0 ? totalReturnedWithout / initialCashInvested : 0,
+    npvWithFirpta: fin.npv(discountRate, cfsWith),
+    npvWithoutFirpta: fin.npv(discountRate, cfsWithout),
   }
 }
 
@@ -712,6 +770,31 @@ export interface FullPropertyAnalysis {
   saleIrrB: Record<number, SaleIrrResult>
   annualDepreciation: number
   recommendedStrategy: 'STR' | 'LTR' | 'empate'
+  /** Misma propiedad comprada 100% cash (sin préstamo). */
+  cash: CashPurchaseAnalysis
+  /** Financiado vs cash por escenario y año de salida, en valor presente al costo de oportunidad. */
+  financingVsCash: Record<'A' | 'B', Record<number, FinancingVsCashRow>>
+}
+
+export interface CashPurchaseAnalysis {
+  financingA: FinancingResult
+  financingB: FinancingResult
+  resultA: ScenarioAResult
+  resultB: ScenarioBResult
+  cashOnCashA: number
+  cashOnCashB: number
+  projectionRowsA: ProjectionYearRow[]
+  projectionRowsB: ProjectionYearRow[]
+  saleIrrA: Record<number, SaleIrrResult>
+  saleIrrB: Record<number, SaleIrrResult>
+}
+
+export interface FinancingVsCashRow {
+  npvFinanced: number
+  npvCash: number
+  /** npvFinanced - npvCash: positivo = conviene financiar, negativo = conviene pagar cash. */
+  npvAdvantageOfFinancing: number
+  winner: 'financiado' | 'cash' | 'empate'
 }
 
 export function computeFullAnalysis(property: Property, a: GlobalAssumptions): FullPropertyAnalysis {
@@ -770,12 +853,43 @@ export function computeFullAnalysis(property: Property, a: GlobalAssumptions): F
 
   const saleIrrA: Record<number, SaleIrrResult> = {}
   const saleIrrB: Record<number, SaleIrrResult> = {}
-  for (const y of a.projection.years) {
-    saleIrrA[y] = computeSaleIrr(financingA.cashToClose, projectionRowsA, y)
-    saleIrrB[y] = computeSaleIrr(financingB.cashToClose, projectionRowsB, y)
-  }
 
   const annualDepreciation = computeAnnualDepreciation(price, a)
+
+  // --- Misma propiedad, comprada cash ---
+  const cashFinancingA = computeCashFinancing(property, a, a.strA.furnitureInitialCost)
+  const cashFinancingB = computeCashFinancing(property, a, 0)
+  const cashResultA = computeScenarioA(property, a, cashFinancingA)
+  const cashResultB = computeScenarioB(property, a, cashFinancingB)
+  const cashProjectionRowsA = projectYears(price, 0, a.financing.interestRatePct, a.financing.loanTermYears, cashResultA.noi, 0, a, maxYears)
+  const cashProjectionRowsB = projectYears(price, 0, a.financing.interestRatePct, a.financing.loanTermYears, cashResultB.noi, 0, a, maxYears)
+  const opp = a.financing.opportunityCostPct
+  const cashSaleIrrA: Record<number, SaleIrrResult> = {}
+  const cashSaleIrrB: Record<number, SaleIrrResult> = {}
+  const financingVsCash: FullPropertyAnalysis['financingVsCash'] = { A: {}, B: {} }
+  const useFirpta = a.projection.applyFirptaInProjections
+  for (const y of a.projection.years) {
+    // Los IRR/múltiplos ya cargados arriba (saleIrrA/B) se recalculan con la tasa de descuento
+    // para poder comparar valores presentes en igualdad de condiciones.
+    saleIrrA[y] = computeSaleIrr(financingA.cashToClose, projectionRowsA, y, opp)
+    saleIrrB[y] = computeSaleIrr(financingB.cashToClose, projectionRowsB, y, opp)
+    cashSaleIrrA[y] = computeSaleIrr(cashFinancingA.cashToClose, cashProjectionRowsA, y, opp)
+    cashSaleIrrB[y] = computeSaleIrr(cashFinancingB.cashToClose, cashProjectionRowsB, y, opp)
+    for (const [key, financed, cash] of [
+      ['A', saleIrrA[y], cashSaleIrrA[y]],
+      ['B', saleIrrB[y], cashSaleIrrB[y]],
+    ] as const) {
+      const npvFinanced = useFirpta ? financed.npvWithFirpta : financed.npvWithoutFirpta
+      const npvCash = useFirpta ? cash.npvWithFirpta : cash.npvWithoutFirpta
+      const diff = npvFinanced - npvCash
+      financingVsCash[key][y] = {
+        npvFinanced,
+        npvCash,
+        npvAdvantageOfFinancing: diff,
+        winner: Math.abs(diff) < 1 ? 'empate' : diff > 0 ? 'financiado' : 'cash',
+      }
+    }
+  }
 
   let recommendedStrategy: FullPropertyAnalysis['recommendedStrategy']
   if (!resultA.viable) {
@@ -808,5 +922,18 @@ export function computeFullAnalysis(property: Property, a: GlobalAssumptions): F
     saleIrrB,
     annualDepreciation,
     recommendedStrategy,
+    cash: {
+      financingA: cashFinancingA,
+      financingB: cashFinancingB,
+      resultA: cashResultA,
+      resultB: cashResultB,
+      cashOnCashA: fin.cashOnCash(cashResultA.cashFlowAnnual, cashFinancingA.cashToClose),
+      cashOnCashB: fin.cashOnCash(cashResultB.cashFlowAnnual, cashFinancingB.cashToClose),
+      projectionRowsA: cashProjectionRowsA,
+      projectionRowsB: cashProjectionRowsB,
+      saleIrrA: cashSaleIrrA,
+      saleIrrB: cashSaleIrrB,
+    },
+    financingVsCash,
   }
 }
